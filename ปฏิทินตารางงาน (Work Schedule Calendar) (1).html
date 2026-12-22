@@ -1,0 +1,1470 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ปฏิทินตารางงาน | Work Schedule Calendar</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans Thai -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans Thai"', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* ปรับแต่ง Scrollbar ให้ดูสะอาดตา */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* แอนิเมชันสำหรับ Modal และ Toast */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.96); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translate(-50%, 16px); }
+            to { opacity: 1; transform: translate(-50%, 0); }
+        }
+        .animate-slide-up {
+            animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        /* ซ่อนกรอบดำเริ่มต้นของ color input */
+        input[type="color"]::-webkit-color-swatch-wrapper {
+            padding: 0;
+        }
+        input[type="color"]::-webkit-color-swatch {
+            border: none;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Header (Clean: No Summary Bar) -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex items-center justify-between gap-4">
+                <!-- Title & Icon -->
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold text-slate-900 leading-tight">ปฏิทินตารางงาน</h1>
+                        <p class="text-xs text-slate-500">จัดการงาน หมวดหมู่ สี และรายละเอียดงานย่อยได้ตามสไตล์คุณ</p>
+                    </div>
+                </div>
+
+                <!-- Header Actions -->
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <button onclick="openCategoryModal()" class="inline-flex items-center gap-1.5 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-medium text-xs sm:text-sm px-3 py-2.5 rounded-xl transition-all cursor-pointer" title="จัดการหมวดหมู่">
+                        <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                        </svg>
+                        <span class="hidden sm:inline">จัดการหมวดหมู่</span>
+                    </button>
+
+                    <button onclick="openCreateModal()" class="inline-flex items-center gap-2 bg-brand-600 hover:bg-brand-700 active:scale-95 text-white font-medium text-sm px-4 py-2.5 rounded-xl shadow-sm transition-all cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path>
+                        </svg>
+                        <span>เพิ่มงาน</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        
+        <!-- Filter & Search Toolbar -->
+        <div class="mb-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            <!-- Category Filter Bar (Dynamic) -->
+            <div class="flex items-center gap-2 overflow-x-auto pb-1">
+                <span class="text-xs font-medium text-slate-500 mr-1 shrink-0">หมวดหมู่:</span>
+                <div id="category-filter-bar" class="flex items-center gap-2">
+                    <!-- เติมด้วย JS -->
+                </div>
+                <button onclick="openCategoryModal()" title="เพิ่มหรือแก้ไขหมวดหมู่"
+                    class="p-1.5 rounded-full border border-dashed border-slate-300 text-slate-500 hover:border-brand-500 hover:text-brand-600 hover:bg-brand-50 transition-all cursor-pointer shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Search Input -->
+            <div class="relative w-full lg:w-72 shrink-0">
+                <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                </svg>
+                <input type="text" id="search-input" oninput="handleSearch(event)" placeholder="ค้นหาชื่องานหรือรายละเอียด..."
+                    class="w-full pl-9 pr-8 py-2 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all shadow-sm">
+                <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer" title="ล้างคำค้นหา">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- 2-Column Layout: Calendar Grid & Task Panel -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- Left: Calendar Section (8 cols on desktop) -->
+            <section class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <!-- Calendar Navigation Header -->
+                <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+                    <h2 id="current-month-year" class="text-lg sm:text-xl font-bold text-slate-900">
+                        <!-- เติมด้วย JS -->
+                    </h2>
+                    <div class="flex items-center gap-2">
+                        <button onclick="goToToday()" class="px-3 py-1.5 text-xs font-medium text-brand-600 bg-brand-50 hover:bg-brand-100 rounded-lg transition-colors cursor-pointer">
+                            วันนี้
+                        </button>
+                        <div class="flex items-center border border-slate-200 rounded-lg overflow-hidden">
+                            <button onclick="changeMonth(-1)" aria-label="เดือนก่อนหน้า" class="p-1.5 hover:bg-slate-100 text-slate-600 transition-colors cursor-pointer">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                                </svg>
+                            </button>
+                            <div class="w-px h-5 bg-slate-200"></div>
+                            <button onclick="changeMonth(1)" aria-label="เดือนถัดไป" class="p-1.5 hover:bg-slate-100 text-slate-600 transition-colors cursor-pointer">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Day Names Header -->
+                <div class="grid grid-cols-7 border-b border-slate-100 bg-slate-50/70 text-center">
+                    <div class="py-2.5 text-xs font-semibold text-rose-500">อา.</div>
+                    <div class="py-2.5 text-xs font-semibold text-slate-600">จ.</div>
+                    <div class="py-2.5 text-xs font-semibold text-slate-600">อ.</div>
+                    <div class="py-2.5 text-xs font-semibold text-slate-600">พ.</div>
+                    <div class="py-2.5 text-xs font-semibold text-slate-600">พฤ.</div>
+                    <div class="py-2.5 text-xs font-semibold text-slate-600">ศ.</div>
+                    <div class="py-2.5 text-xs font-semibold text-indigo-500">ส.</div>
+                </div>
+
+                <!-- Calendar Days Grid -->
+                <div id="calendar-grid" class="grid grid-cols-7 divide-x divide-y divide-slate-100 bg-white">
+                    <!-- เติมด้วย JS -->
+                </div>
+            </section>
+
+            <!-- Right: Selected Day Task Panel (4 cols on desktop) -->
+            <aside class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col max-h-[calc(100vh-10rem)] sticky top-24">
+                <!-- Panel Header -->
+                <div class="p-5 border-b border-slate-100 flex items-start justify-between gap-2">
+                    <div>
+                        <p class="text-xs font-medium text-brand-600 mb-0.5">รายการงานประจำวัน</p>
+                        <h3 id="selected-date-title" class="text-lg font-bold text-slate-900">
+                            <!-- เติมด้วย JS -->
+                        </h3>
+                    </div>
+                    <button onclick="openCreateModal(selectedDateStr)" class="p-2 text-brand-600 bg-brand-50 hover:bg-brand-100 rounded-xl transition-colors cursor-pointer shrink-0" title="เพิ่มงานในวันนี้">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Task List Container -->
+                <div id="task-list-container" class="p-4 flex-1 overflow-y-auto space-y-3">
+                    <!-- เติมด้วย JS -->
+                </div>
+            </aside>
+
+        </div>
+    </main>
+
+    <!-- Add / Edit Task Modal -->
+    <div id="task-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden animate-fade-in my-auto">
+            <!-- Modal Header -->
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+                <div class="flex items-center gap-2.5">
+                    <span id="modal-preview-badge" class="w-8 h-8 rounded-xl flex items-center justify-center text-base shadow-sm border border-black/5 bg-indigo-50">
+                        📌
+                    </span>
+                    <h3 id="modal-title" class="text-lg font-bold text-slate-900">เพิ่มรายการงานใหม่</h3>
+                </div>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-200/60 transition-colors cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Modal Form -->
+            <form id="task-form" onsubmit="handleSaveTask(event)" class="p-5 sm:p-6 space-y-4 max-h-[82vh] overflow-y-auto">
+                <input type="hidden" id="editing-task-id" value="">
+
+                <!-- Title -->
+                <div>
+                    <label for="task-title" class="block text-sm font-medium text-slate-700 mb-1">ชื่องาน / หัวข้อ <span class="text-rose-500">*</span></label>
+                    <input type="text" id="task-title" required placeholder="เช่น ประชุมสรุปโปรเจกต์ประจำสัปดาห์"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all">
+                </div>
+
+                <!-- Emoji Picker -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="text-sm font-medium text-slate-700">อิโมจิประจำงาน</label>
+                        <button type="button" onclick="selectEmoji('')" class="text-xs text-slate-500 hover:text-rose-500 transition-colors cursor-pointer">
+                            ไม่ใช้อิโมจิ
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-2 mb-2">
+                        <input type="text" id="task-emoji" placeholder="พิมพ์อิโมจิเองได้" maxlength="4" oninput="updateModalPreview()"
+                            class="w-32 px-3 py-1.5 rounded-xl border border-slate-300 text-sm text-center focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        <span class="text-xs text-slate-400">หรือเลือกจากรายการด้านล่าง:</span>
+                    </div>
+                    <div id="emoji-preset-grid" class="grid grid-cols-8 gap-1.5 bg-slate-50 p-2 rounded-xl border border-slate-200">
+                        <!-- เติมด้วย JS -->
+                    </div>
+                </div>
+
+                <!-- Date & Time -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label for="task-date" class="block text-sm font-medium text-slate-700 mb-1">วันที่ <span class="text-rose-500">*</span></label>
+                        <input type="date" id="task-date" required
+                            class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all">
+                    </div>
+                    <div>
+                        <label for="task-start" class="block text-sm font-medium text-slate-700 mb-1">เวลาเริ่ม</label>
+                        <input type="time" id="task-start" value="09:00"
+                            class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all">
+                    </div>
+                    <div>
+                        <label for="task-end" class="block text-sm font-medium text-slate-700 mb-1">เวลาสิ้นสุด</label>
+                        <input type="time" id="task-end" value="10:00"
+                            class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all">
+                    </div>
+                </div>
+
+                <!-- Category (Dynamic) -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="text-sm font-medium text-slate-700">หมวดหมู่</label>
+                        <button type="button" onclick="openCategoryModal()" class="text-xs font-medium text-brand-600 hover:text-brand-700 inline-flex items-center gap-1 cursor-pointer">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                            </svg>
+                            จัดการหมวดหมู่
+                        </button>
+                    </div>
+                    <div id="task-category-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                        <!-- เติมด้วย JS -->
+                    </div>
+                </div>
+
+                <!-- Color Picker -->
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1.5">สีตกแต่งหัวข้อ / ป้ายงาน</label>
+                    <div class="flex items-center flex-wrap gap-2.5 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                        <div id="color-preset-row" class="flex items-center flex-wrap gap-2">
+                            <!-- เติมด้วย JS -->
+                        </div>
+                        <div class="w-px h-6 bg-slate-300 mx-0.5"></div>
+                        <label class="flex items-center gap-1.5 cursor-pointer" title="เลือกสีเองตามใจชอบ">
+                            <input type="color" id="task-color" value="#3b82f6" oninput="onCustomColorInput(this.value)"
+                                class="w-7 h-7 rounded-full cursor-pointer border-2 border-white shadow-sm">
+                            <span class="text-xs text-slate-600">สีอื่นๆ</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Dynamic Detail Rows (Sub-items) -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="text-sm font-medium text-slate-700">รายละเอียดงานย่อย / สิ่งที่ต้องทำ</label>
+                        <button type="button" onclick="addDetailRow()" class="text-xs font-medium text-brand-600 hover:text-brand-700 bg-brand-50 hover:bg-brand-100 px-2.5 py-1 rounded-lg transition-colors cursor-pointer">
+                            + เพิ่มช่องรายละเอียด
+                        </button>
+                    </div>
+                    <div id="detail-rows-container" class="space-y-2">
+                        <!-- เติมด้วย JS -->
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-1.5">สามารถแยกเป็นข้อย่อยๆ และกดติ๊กทำเสร็จทีละข้อได้ในหน้ารายการงาน</p>
+                </div>
+
+                <!-- Form Actions -->
+                <div class="pt-3 flex items-center justify-end gap-2 border-t border-slate-100">
+                    <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer">
+                        ยกเลิก
+                    </button>
+                    <button type="submit" id="modal-submit-btn" class="px-5 py-2.5 rounded-xl text-sm font-medium bg-brand-600 hover:bg-brand-700 text-white shadow-sm transition-all cursor-pointer">
+                        บันทึกงาน
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Manage Categories Modal -->
+    <div id="category-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden animate-fade-in my-auto">
+            <!-- Header -->
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+                <h3 class="text-lg font-bold text-slate-900">จัดการหมวดหมู่</h3>
+                <button onclick="closeCategoryModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-200/60 transition-colors cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="p-5 space-y-5 max-h-[80vh] overflow-y-auto">
+                <!-- Add / Edit Category Form -->
+                <form id="category-form" onsubmit="handleSaveCategory(event)" class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+                    <input type="hidden" id="editing-cat-id" value="">
+                    <div class="flex items-center justify-between">
+                        <span id="cat-form-heading" class="text-xs font-semibold text-slate-700">เพิ่มหมวดหมู่ใหม่</span>
+                        <button type="button" id="cancel-cat-edit-btn" onclick="resetCategoryForm()" class="hidden text-xs text-slate-500 hover:text-slate-700 cursor-pointer">ยกเลิกการแก้ไข</button>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <input type="text" id="cat-emoji" value="📌" maxlength="4" placeholder="😀"
+                            class="w-12 px-2 py-2 rounded-xl border border-slate-300 bg-white text-center text-base focus:outline-none focus:ring-2 focus:ring-brand-500 shrink-0" title="อิโมจิหมวดหมู่">
+                        <input type="text" id="cat-name" required placeholder="ชื่อหมวดหมู่ เช่น การเรียน, การเงิน"
+                            class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        <input type="color" id="cat-color" value="#6366f1"
+                            class="w-9 h-9 rounded-full cursor-pointer border-2 border-white shadow-sm shrink-0" title="สีประจำหมวดหมู่">
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2 pt-1">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <button type="button" onclick="setCatColor('#3b82f6')" class="w-5 h-5 rounded-full bg-blue-500 border border-white shadow-sm cursor-pointer"></button>
+                            <button type="button" onclick="setCatColor('#8b5cf6')" class="w-5 h-5 rounded-full bg-violet-500 border border-white shadow-sm cursor-pointer"></button>
+                            <button type="button" onclick="setCatColor('#10b981')" class="w-5 h-5 rounded-full bg-emerald-500 border border-white shadow-sm cursor-pointer"></button>
+                            <button type="button" onclick="setCatColor('#14b8a6')" class="w-5 h-5 rounded-full bg-teal-500 border border-white shadow-sm cursor-pointer"></button>
+                            <button type="button" onclick="setCatColor('#f59e0b')" class="w-5 h-5 rounded-full bg-amber-500 border border-white shadow-sm cursor-pointer"></button>
+                            <button type="button" onclick="setCatColor('#f43f5e')" class="w-5 h-5 rounded-full bg-rose-500 border border-white shadow-sm cursor-pointer"></button>
+                            <button type="button" onclick="setCatColor('#64748b')" class="w-5 h-5 rounded-full bg-slate-500 border border-white shadow-sm cursor-pointer"></button>
+                        </div>
+                        <button type="submit" id="cat-submit-btn" class="px-4 py-1.5 rounded-lg text-xs font-medium bg-brand-600 hover:bg-brand-700 text-white shadow-sm transition-colors cursor-pointer shrink-0">
+                            เพิ่มหมวดหมู่
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Existing Categories List -->
+                <div>
+                    <h4 class="text-xs font-semibold text-slate-500 mb-2">หมวดหมู่ทั้งหมด</h4>
+                    <div id="category-manage-list" class="space-y-2">
+                        <!-- เติมด้วย JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- General Toast Notification (supports Undo & Status Messages) -->
+    <div id="toast-box" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] hidden items-center gap-4 bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-lg animate-slide-up max-w-[92vw]">
+        <span id="toast-message" class="text-sm">ข้อความแจ้งเตือน</span>
+        <button id="toast-undo-btn" onclick="undoDelete()" class="hidden text-sm font-semibold text-indigo-300 hover:text-indigo-200 transition-colors cursor-pointer shrink-0">
+            เลิกทำ (Undo)
+        </button>
+    </div>
+
+    <!-- Application Logic -->
+    <script>
+        // --- Configuration & Constants ---
+        const STORAGE_KEY_TASKS = 'thai_work_schedule_tasks_v1';
+        const STORAGE_KEY_CATEGORIES = 'thai_work_schedule_categories_v1';
+
+        const MONTHS_TH = [
+            'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
+            'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
+        ];
+
+        const DAYS_TH_FULL = [
+            'วันอาทิตย์', 'วันจันทร์', 'วันอังคาร', 'วันพุธ', 'วันพฤหัสบดี', 'วันศุกร์', 'วันเสาร์'
+        ];
+
+        const DEFAULT_CATEGORIES = [
+            { id: 'work',      name: 'งาน',         color: '#3b82f6', emoji: '💼' },
+            { id: 'meeting',   name: 'ประชุม',      color: '#8b5cf6', emoji: '👥' },
+            { id: 'personal',  name: 'ส่วนตัว',     color: '#10b981', emoji: '🛒' },
+            { id: 'fitness',   name: 'ออกกำลังกาย', color: '#14b8a6', emoji: '🏃' },
+            { id: 'important', name: 'สำคัญ',       color: '#f43f5e', emoji: '⭐' },
+            { id: 'other',     name: 'อื่นๆ',       color: '#64748b', emoji: '📌' }
+        ];
+
+        const EMOJI_PRESETS = [
+            '📌', '💼', '👥', '📅', '🏃', '🛒', '🎂', '⭐',
+            '💡', '🎯', '☕', '🏥', '✈️', '🎉', '✅', '🔥'
+        ];
+
+        const COLOR_PRESETS = [
+            { name: 'Indigo',  hex: '#6366f1' },
+            { name: 'Blue',    hex: '#3b82f6' },
+            { name: 'Emerald', hex: '#10b981' },
+            { name: 'Amber',   hex: '#f59e0b' },
+            { name: 'Rose',    hex: '#f43f5e' },
+            { name: 'Violet',  hex: '#8b5cf6' },
+            { name: 'Teal',    hex: '#14b8a6' },
+            { name: 'Slate',   hex: '#64748b' }
+        ];
+
+        // --- State ---
+        const today = new Date();
+        let currentYear = today.getFullYear();
+        let currentMonth = today.getMonth();
+        let selectedDateStr = formatDateKey(today);
+        let activeFilter = 'all';
+        let searchQuery = '';
+        let categories = [];
+        let tasks = [];
+        let lastDeletedTask = null;
+        let toastTimeout = null;
+        let userHasPickedCustomColor = false;
+
+        // --- Helper Functions ---
+        function formatDateKey(date) {
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, '0');
+            const d = String(date.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function formatDisplayDateTH(dateStr) {
+            const [y, m, d] = dateStr.split('-').map(Number);
+            const dateObj = new Date(y, m - 1, d);
+            const dayName = DAYS_TH_FULL[dateObj.getDay()];
+            const monthName = MONTHS_TH[m - 1];
+            const yearBE = y + 543;
+            return `${dayName}ที่ ${d} ${monthName} ${yearBE}`;
+        }
+
+        function hexToRgba(hex, alpha = 0.14) {
+            const clean = (hex || '#6366f1').replace('#', '');
+            if (clean.length !== 6) return `rgba(99, 102, 241, ${alpha})`;
+            const r = parseInt(clean.substring(0, 2), 16);
+            const g = parseInt(clean.substring(2, 4), 16);
+            const b = parseInt(clean.substring(4, 6), 16);
+            return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text || '';
+            return div.innerHTML;
+        }
+
+        function getCategoryById(id) {
+            return categories.find(c => c.id === id) || categories[categories.length - 1] || DEFAULT_CATEGORIES[5];
+        }
+
+        // รองรับข้อมูลเก่าที่มี description หรือ notes แบบ string โดยแปลงเป็น details array ให้อัตโนมัติ
+        function normalizeTask(t) {
+            const cat = getCategoryById(t.category);
+            let details = [];
+            if (Array.isArray(t.details)) {
+                details = t.details
+                    .map(d => ({
+                        id: d.id || ('sub-' + Math.random().toString(36).slice(2, 9)),
+                        text: typeof d.text === 'string' ? d.text : '',
+                        done: Boolean(d.done)
+                    }))
+                    .filter(d => d.text.trim() !== '');
+            } else if (typeof t.description === 'string' && t.description.trim() !== '') {
+                details = [{ id: 'sub-legacy-' + Math.random().toString(36).slice(2, 8), text: t.description.trim(), done: false }];
+            } else if (typeof t.notes === 'string' && t.notes.trim() !== '') {
+                details = [{ id: 'sub-legacy-' + Math.random().toString(36).slice(2, 8), text: t.notes.trim(), done: false }];
+            }
+
+            return {
+                ...t,
+                category: cat.id,
+                color: t.color || cat.color,
+                emoji: typeof t.emoji === 'string' ? t.emoji : cat.emoji,
+                completed: Boolean(t.completed),
+                details
+            };
+        }
+
+        // --- LocalStorage & Initial Seed Data ---
+        function loadCategories() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY_CATEGORIES);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    categories = (Array.isArray(parsed) && parsed.length > 0) ? parsed : [...DEFAULT_CATEGORIES];
+                } else {
+                    categories = [...DEFAULT_CATEGORIES];
+                    saveCategories();
+                }
+            } catch (e) {
+                console.error('Failed to load categories:', e);
+                categories = [...DEFAULT_CATEGORIES];
+            }
+        }
+
+        function saveCategories() {
+            try {
+                localStorage.setItem(STORAGE_KEY_CATEGORIES, JSON.stringify(categories));
+            } catch (e) {
+                console.error('Failed to save categories:', e);
+            }
+        }
+
+        function loadTasks() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY_TASKS);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    tasks = Array.isArray(parsed) ? parsed.map(normalizeTask) : [];
+                } else {
+                    const todayKey = formatDateKey(today);
+                    const tomorrow = new Date(today);
+                    tomorrow.setDate(today.getDate() + 1);
+                    const tomorrowKey = formatDateKey(tomorrow);
+                    const nextWeek = new Date(today);
+                    nextWeek.setDate(today.getDate() + 3);
+                    const nextWeekKey = formatDateKey(nextWeek);
+
+                    tasks = [
+                        {
+                            id: 'sample-1',
+                            title: 'ประชุมวางแผนงานประจำสัปดาห์',
+                            date: todayKey,
+                            startTime: '09:30',
+                            endTime: '10:30',
+                            category: 'meeting',
+                            emoji: '👥',
+                            color: '#8b5cf6',
+                            details: [
+                                { id: 'sub-1', text: 'เตรียมสไลด์สรุปความคืบหน้า', done: true },
+                                { id: 'sub-2', text: 'จองห้องประชุมและส่งลิงก์ให้ทีม', done: false },
+                                { id: 'sub-3', text: 'จดบันทึกสิ่งที่ต้องติดตามต่อ', done: false }
+                            ],
+                            completed: false
+                        },
+                        {
+                            id: 'sample-2',
+                            title: 'ตรวจและส่งรายงานสรุปเดือนนี้',
+                            date: todayKey,
+                            startTime: '14:00',
+                            endTime: '16:00',
+                            category: 'important',
+                            emoji: '🔥',
+                            color: '#f43f5e',
+                            details: [
+                                { id: 'sub-4', text: 'ตรวจสอบตัวเลขยอดขายรวม', done: true },
+                                { id: 'sub-5', text: 'ส่งอีเมลให้หัวหน้าทีมก่อน 16:30 น.', done: true }
+                            ],
+                            completed: true
+                        },
+                        {
+                            id: 'sample-3',
+                            title: 'วิ่งออกกำลังกายหลังเลิกงาน',
+                            date: tomorrowKey,
+                            startTime: '18:00',
+                            endTime: '19:00',
+                            category: 'fitness',
+                            emoji: '🏃',
+                            color: '#14b8a6',
+                            details: [
+                                { id: 'sub-6', text: 'วอร์มอัพ 5 นาที', done: false },
+                                { id: 'sub-7', text: 'วิ่งเบาๆ 30 นาทีที่สวนสาธารณะ', done: false }
+                            ],
+                            completed: false
+                        },
+                        {
+                            id: 'sample-4',
+                            title: 'ซื้อของใช้เข้าบ้าน',
+                            date: nextWeekKey,
+                            startTime: '17:30',
+                            endTime: '18:30',
+                            category: 'personal',
+                            emoji: '🛒',
+                            color: '#10b981',
+                            details: [
+                                { id: 'sub-8', text: 'เมล็ดกาแฟและนมสด', done: false },
+                                { id: 'sub-9', text: 'ผักผลไม้สำหรับสัปดาห์หน้า', done: false }
+                            ],
+                            completed: false
+                        }
+                    ];
+                    saveTasks();
+                }
+            } catch (e) {
+                console.error('Failed to load tasks:', e);
+                tasks = [];
+            }
+        }
+
+        function saveTasks() {
+            try {
+                localStorage.setItem(STORAGE_KEY_TASKS, JSON.stringify(tasks));
+            } catch (e) {
+                console.error('Failed to save tasks:', e);
+            }
+        }
+
+        function getFilteredTasks() {
+            const q = searchQuery.trim().toLowerCase();
+            return tasks.filter(t => {
+                const matchCategory = activeFilter === 'all' || t.category === activeFilter;
+                const matchDetails = Array.isArray(t.details) && t.details.some(d => (d.text || '').toLowerCase().includes(q));
+                const matchQuery = !q ||
+                    (t.title || '').toLowerCase().includes(q) ||
+                    matchDetails;
+                return matchCategory && matchQuery;
+            });
+        }
+
+        // --- Dynamic Category Rendering ---
+        function renderCategoryFilterBar() {
+            const bar = document.getElementById('category-filter-bar');
+            const allBtnClass = activeFilter === 'all'
+                ? 'border-slate-800 bg-slate-800 text-white'
+                : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100';
+
+            const allBtn = `
+                <button onclick="setFilter('all')" class="px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer shrink-0 border ${allBtnClass}">
+                    ทั้งหมด
+                </button>
+            `;
+
+            const catBtns = categories.map(cat => {
+                const isActive = activeFilter === cat.id;
+                const style = isActive
+                    ? `background-color: ${cat.color}; border-color: ${cat.color}; color: #ffffff;`
+                    : '';
+                const cls = isActive
+                    ? 'shadow-sm'
+                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100';
+                return `
+                    <button onclick="setFilter('${cat.id}')" style="${style}"
+                        class="px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer shrink-0 border flex items-center gap-1.5 ${cls}">
+                        <span class="w-2 h-2 rounded-full ${isActive ? 'bg-white' : ''}" style="${!isActive ? `background-color: ${cat.color};` : ''}"></span>
+                        <span>${cat.emoji ? escapeHtml(cat.emoji) + ' ' : ''}${escapeHtml(cat.name)}</span>
+                    </button>
+                `;
+            }).join('');
+
+            bar.innerHTML = allBtn + catBtns;
+        }
+
+        function renderTaskCategoryRadios(selectedCatId = null) {
+            const grid = document.getElementById('task-category-grid');
+            const currentChecked = selectedCatId || document.querySelector('input[name="category"]:checked')?.value || (categories[0]?.id || 'other');
+
+            grid.innerHTML = categories.map(cat => {
+                const isChecked = cat.id === currentChecked;
+                return `
+                    <label class="cursor-pointer">
+                        <input type="radio" name="category" value="${cat.id}" class="peer sr-only" ${isChecked ? 'checked' : ''} onchange="onCategoryChange('${cat.id}')">
+                        <div class="text-center px-2 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-600 peer-checked:font-semibold transition-all truncate flex items-center justify-center gap-1"
+                             style="${isChecked ? `border-color: ${cat.color}; background-color: ${hexToRgba(cat.color, 0.14)}; color: ${cat.color};` : ''}">
+                            <span>${escapeHtml(cat.emoji || '')}</span>
+                            <span class="truncate">${escapeHtml(cat.name)}</span>
+                        </div>
+                    </label>
+                `;
+            }).join('');
+        }
+
+        function renderCategoryManageList() {
+            const list = document.getElementById('category-manage-list');
+            list.innerHTML = categories.map(cat => {
+                const count = tasks.filter(t => t.category === cat.id).length;
+                const canDelete = categories.length > 1;
+                return `
+                    <div class="flex items-center justify-between gap-2 p-2.5 bg-white border border-slate-200 rounded-xl hover:border-slate-300 transition-colors">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="w-8 h-8 rounded-lg flex items-center justify-center text-sm shrink-0 border"
+                                  style="background-color: ${hexToRgba(cat.color, 0.15)}; border-color: ${hexToRgba(cat.color, 0.35)};">
+                                ${escapeHtml(cat.emoji || '📌')}
+                            </span>
+                            <div class="min-w-0">
+                                <p class="text-sm font-semibold text-slate-800 truncate">${escapeHtml(cat.name)}</p>
+                                <p class="text-[11px] text-slate-400">${count} รายการงาน</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="editCategory('${cat.id}')" title="แก้ไขหมวดหมู่"
+                                class="p-1.5 text-slate-400 hover:text-brand-600 hover:bg-brand-50 rounded-lg transition-colors cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>
+                                </svg>
+                            </button>
+                            <button type="button" onclick="deleteCategory('${cat.id}')" ${!canDelete ? 'disabled' : ''} title="${canDelete ? 'ลบหมวดหมู่' : 'ต้องมีอย่างน้อย 1 หมวดหมู่'}"
+                                class="p-1.5 rounded-lg transition-colors ${canDelete ? 'text-slate-400 hover:text-rose-500 hover:bg-rose-50 cursor-pointer' : 'text-slate-200 cursor-not-allowed'}">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // --- Category Modal Actions ---
+        function openCategoryModal() {
+            resetCategoryForm();
+            renderCategoryManageList();
+            const modal = document.getElementById('category-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeCategoryModal() {
+            const modal = document.getElementById('category-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function setCatColor(hex) {
+            document.getElementById('cat-color').value = hex;
+        }
+
+        function resetCategoryForm() {
+            document.getElementById('editing-cat-id').value = '';
+            document.getElementById('cat-form-heading').textContent = 'เพิ่มหมวดหมู่ใหม่';
+            document.getElementById('cat-submit-btn').textContent = 'เพิ่มหมวดหมู่';
+            document.getElementById('cancel-cat-edit-btn').classList.add('hidden');
+            document.getElementById('cat-name').value = '';
+            document.getElementById('cat-emoji').value = '📌';
+            document.getElementById('cat-color').value = '#6366f1';
+        }
+
+        function editCategory(catId) {
+            const cat = categories.find(c => c.id === catId);
+            if (!cat) return;
+            document.getElementById('editing-cat-id').value = cat.id;
+            document.getElementById('cat-form-heading').textContent = `แก้ไขหมวดหมู่: ${cat.name}`;
+            document.getElementById('cat-submit-btn').textContent = 'บันทึกการแก้ไข';
+            document.getElementById('cancel-cat-edit-btn').classList.remove('hidden');
+            document.getElementById('cat-name').value = cat.name;
+            document.getElementById('cat-emoji').value = cat.emoji || '';
+            document.getElementById('cat-color').value = cat.color || '#6366f1';
+            document.getElementById('cat-name').focus();
+        }
+
+        function handleSaveCategory(event) {
+            event.preventDefault();
+            const editingId = document.getElementById('editing-cat-id').value;
+            const name = document.getElementById('cat-name').value.trim();
+            const emoji = document.getElementById('cat-emoji').value.trim();
+            const color = document.getElementById('cat-color').value || '#6366f1';
+
+            if (!name) return;
+
+            if (editingId) {
+                const idx = categories.findIndex(c => c.id === editingId);
+                if (idx !== -1) {
+                    const oldColor = categories[idx].color;
+                    categories[idx] = { ...categories[idx], name, emoji, color };
+                    // อัปเดตสีงานที่ใช้หมวดหมู่นี้และใช้สีเดียวกับสีหมวดหมู่เดิมให้อัตโนมัติ
+                    tasks.forEach(t => {
+                        if (t.category === editingId && (!t.color || t.color.toLowerCase() === oldColor.toLowerCase())) {
+                            t.color = color;
+                        }
+                    });
+                    saveTasks();
+                    showToast(`แก้ไขหมวดหมู่ "${name}" แล้ว`);
+                }
+            } else {
+                const newCat = {
+                    id: 'cat-' + Date.now(),
+                    name,
+                    emoji,
+                    color
+                };
+                categories.push(newCat);
+                showToast(`เพิ่มหมวดหมู่ "${name}" แล้ว`);
+            }
+
+            saveCategories();
+            resetCategoryForm();
+            renderCategoryManageList();
+            renderTaskCategoryRadios();
+            renderAll();
+        }
+
+        function deleteCategory(catId) {
+            if (categories.length <= 1) return;
+            const targetCat = categories.find(c => c.id === catId);
+            if (!targetCat) return;
+
+            // เลือกหมวดหมู่สำรอง ("อื่นๆ" หรือหมวดหมู่แรกที่เหลือ)
+            const fallback = categories.find(c => c.id !== catId && (c.id === 'other' || c.name === 'อื่นๆ'))
+                || categories.find(c => c.id !== catId);
+
+            const affectedCount = tasks.filter(t => t.category === catId).length;
+            if (affectedCount > 0 && fallback) {
+                tasks.forEach(t => {
+                    if (t.category === catId) {
+                        t.category = fallback.id;
+                    }
+                });
+                saveTasks();
+            }
+
+            categories = categories.filter(c => c.id !== catId);
+            if (activeFilter === catId) activeFilter = 'all';
+
+            saveCategories();
+            resetCategoryForm();
+            renderCategoryManageList();
+            renderTaskCategoryRadios();
+            renderAll();
+
+            if (affectedCount > 0 && fallback) {
+                showToast(`ลบ "${targetCat.name}" แล้ว (ย้าย ${affectedCount} งานไป "${fallback.name}")`);
+            } else {
+                showToast(`ลบหมวดหมู่ "${targetCat.name}" แล้ว`);
+            }
+        }
+
+        // --- Dynamic Detail Rows (in Task Modal) ---
+        function clearDetailRows() {
+            document.getElementById('detail-rows-container').innerHTML = '';
+        }
+
+        function addDetailRow(text = '', done = false, id = '') {
+            const container = document.getElementById('detail-rows-container');
+            const row = document.createElement('div');
+            row.className = 'detail-row flex items-center gap-2';
+            row.dataset.id = id || ('sub-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6));
+            row.dataset.done = done ? '1' : '0';
+
+            row.innerHTML = `
+                <span class="text-slate-300 text-xs select-none pl-1">•</span>
+                <input type="text" value="${escapeHtml(text)}" placeholder="เพิ่มรายละเอียดข้อย่อย..."
+                    class="detail-row-input flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all">
+                <button type="button" onclick="removeDetailRow(this)" title="ลบช่องนี้"
+                    class="p-2 text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            `;
+            container.appendChild(row);
+        }
+
+        function removeDetailRow(btn) {
+            const container = document.getElementById('detail-rows-container');
+            const row = btn.closest('.detail-row');
+            if (row) row.remove();
+            // ให้มีอย่างน้อย 1 ช่องว่างเสมอเพื่อให้กรอกง่าย
+            if (container.children.length === 0) {
+                addDetailRow();
+            }
+        }
+
+        function toggleSubtaskDone(taskId, subId) {
+            const task = tasks.find(t => t.id === taskId);
+            if (!task || !Array.isArray(task.details)) return;
+            const sub = task.details.find(d => d.id === subId);
+            if (sub) {
+                sub.done = !sub.done;
+                saveTasks();
+                renderTaskPanel();
+            }
+        }
+
+        // --- Init Modal Presets ---
+        function renderModalPresets() {
+            const emojiGrid = document.getElementById('emoji-preset-grid');
+            emojiGrid.innerHTML = EMOJI_PRESETS.map(em => `
+                <button type="button" onclick="selectEmoji('${em}')"
+                    class="h-8 rounded-lg hover:bg-white hover:shadow-sm text-base flex items-center justify-center transition-all cursor-pointer">
+                    ${em}
+                </button>
+            `).join('');
+
+            const colorRow = document.getElementById('color-preset-row');
+            colorRow.innerHTML = COLOR_PRESETS.map(c => `
+                <button type="button" onclick="selectColorPreset('${c.hex}')" data-color="${c.hex}" title="${c.name}"
+                    class="color-preset-btn w-7 h-7 rounded-full border-2 border-white shadow-sm transition-transform hover:scale-110 cursor-pointer"
+                    style="background-color: ${c.hex};">
+                </button>
+            `).join('');
+        }
+
+        function selectEmoji(em) {
+            document.getElementById('task-emoji').value = em;
+            updateModalPreview();
+        }
+
+        function selectColorPreset(hex) {
+            userHasPickedCustomColor = true;
+            document.getElementById('task-color').value = hex;
+            highlightActiveColorPreset(hex);
+            updateModalPreview();
+        }
+
+        function onCustomColorInput(hex) {
+            userHasPickedCustomColor = true;
+            highlightActiveColorPreset(hex);
+            updateModalPreview();
+        }
+
+        function highlightActiveColorPreset(hex) {
+            const target = (hex || '').toLowerCase();
+            document.querySelectorAll('.color-preset-btn').forEach(btn => {
+                if (btn.dataset.color.toLowerCase() === target) {
+                    btn.classList.add('ring-2', 'ring-offset-2', 'ring-slate-800', 'scale-110');
+                } else {
+                    btn.classList.remove('ring-2', 'ring-offset-2', 'ring-slate-800', 'scale-110');
+                }
+            });
+        }
+
+        function onCategoryChange(catId) {
+            renderTaskCategoryRadios(catId);
+            const cat = getCategoryById(catId);
+            if (!userHasPickedCustomColor && cat) {
+                document.getElementById('task-color').value = cat.color;
+                highlightActiveColorPreset(cat.color);
+                updateModalPreview();
+            }
+        }
+
+        function updateModalPreview() {
+            const badge = document.getElementById('modal-preview-badge');
+            const emoji = document.getElementById('task-emoji').value.trim();
+            const color = document.getElementById('task-color').value || '#6366f1';
+            badge.textContent = emoji || '•';
+            badge.style.backgroundColor = hexToRgba(color, 0.16);
+            badge.style.color = color;
+            badge.style.borderColor = hexToRgba(color, 0.35);
+        }
+
+        // --- Render Functions ---
+        function renderAll() {
+            renderCategoryFilterBar();
+            renderCalendar();
+            renderTaskPanel();
+        }
+
+        function renderCalendar() {
+            const grid = document.getElementById('calendar-grid');
+            const title = document.getElementById('current-month-year');
+            const yearBE = currentYear + 543;
+            title.textContent = `${MONTHS_TH[currentMonth]} ${yearBE} (${currentYear})`;
+
+            grid.innerHTML = '';
+
+            const firstDayOfMonth = new Date(currentYear, currentMonth, 1).getDay();
+            const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+            const daysInPrevMonth = new Date(currentYear, currentMonth, 0).getDate();
+            const todayKey = formatDateKey(new Date());
+            const filteredTasks = getFilteredTasks();
+
+            // 1. วันของเดือนก่อนหน้า
+            for (let i = firstDayOfMonth - 1; i >= 0; i--) {
+                const dayNum = daysInPrevMonth - i;
+                const cell = document.createElement('div');
+                cell.className = 'min-h-[82px] sm:min-h-[108px] p-2 bg-slate-50/50 text-slate-300 text-xs select-none';
+                cell.innerHTML = `<span class="font-medium">${dayNum}</span>`;
+                grid.appendChild(cell);
+            }
+
+            // 2. วันของเดือนปัจจุบัน
+            for (let d = 1; d <= daysInMonth; d++) {
+                const dateKey = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                const isToday = dateKey === todayKey;
+                const isSelected = dateKey === selectedDateStr;
+
+                const dayTasks = filteredTasks
+                    .filter(t => t.date === dateKey)
+                    .sort((a, b) => (a.startTime || '23:59').localeCompare(b.startTime || '23:59'));
+
+                const cell = document.createElement('button');
+                cell.type = 'button';
+                cell.onclick = () => selectDate(dateKey);
+                cell.className = `
+                    min-h-[82px] sm:min-h-[108px] p-1.5 sm:p-2 text-left flex flex-col justify-between transition-all cursor-pointer relative
+                    ${isSelected ? 'bg-brand-50/75 ring-2 ring-inset ring-brand-500 z-10' : 'hover:bg-slate-50'}
+                `;
+
+                const dayBadgeClass = isToday
+                    ? 'bg-brand-600 text-white font-bold shadow-sm'
+                    : isSelected
+                        ? 'text-brand-700 font-bold'
+                        : 'text-slate-700 font-medium';
+
+                let tasksPreviewHTML = '';
+                if (dayTasks.length > 0) {
+                    const visibleDots = dayTasks.slice(0, 4);
+                    tasksPreviewHTML = `
+                        <!-- Mobile dots -->
+                        <div class="sm:hidden mt-1 flex flex-wrap items-center gap-1">
+                            ${visibleDots.map(t => `
+                                <span class="w-2 h-2 rounded-full ${t.completed ? 'opacity-40' : ''}" style="background-color: ${t.color};" title="${escapeHtml(t.title)}"></span>
+                            `).join('')}
+                            ${dayTasks.length > 4 ? `<span class="text-[10px] text-slate-400 font-medium">+${dayTasks.length - 4}</span>` : ''}
+                        </div>
+                        <!-- Desktop custom-colored badges with emoji -->
+                        <div class="hidden sm:block mt-1 space-y-1 w-full overflow-hidden">
+                            ${dayTasks.slice(0, 2).map(t => `
+                                <div class="text-[10px] leading-tight px-1.5 py-0.5 rounded-md truncate border font-medium ${t.completed ? 'line-through opacity-55' : ''}"
+                                     style="background-color: ${hexToRgba(t.color, 0.14)}; border-color: ${hexToRgba(t.color, 0.35)}; color: ${t.color};">
+                                    ${t.emoji ? `<span class="mr-0.5">${escapeHtml(t.emoji)}</span>` : ''}${escapeHtml(t.title)}
+                                </div>
+                            `).join('')}
+                            ${dayTasks.length > 2 ? `<div class="text-[10px] text-slate-400 font-medium pl-1">+อีก ${dayTasks.length - 2} รายการ</div>` : ''}
+                        </div>
+                    `;
+                }
+
+                cell.innerHTML = `
+                    <div class="flex items-center justify-between w-full">
+                        <span class="w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center text-xs sm:text-sm ${dayBadgeClass}">
+                            ${d}
+                        </span>
+                        ${dayTasks.length > 0 ? `<span class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-full">${dayTasks.length}</span>` : ''}
+                    </div>
+                    <div class="w-full mt-auto">
+                        ${tasksPreviewHTML}
+                    </div>
+                `;
+
+                grid.appendChild(cell);
+            }
+
+            // 3. เติมช่องว่างท้ายเดือนให้ครบ 7 คอลัมน์
+            const totalCells = firstDayOfMonth + daysInMonth;
+            const remaining = (7 - (totalCells % 7)) % 7;
+            for (let i = 1; i <= remaining; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'min-h-[82px] sm:min-h-[108px] p-2 bg-slate-50/50 text-slate-300 text-xs select-none';
+                cell.innerHTML = `<span class="font-medium">${i}</span>`;
+                grid.appendChild(cell);
+            }
+        }
+
+        function renderTaskPanel() {
+            const titleEl = document.getElementById('selected-date-title');
+            const container = document.getElementById('task-list-container');
+
+            titleEl.textContent = formatDisplayDateTH(selectedDateStr);
+
+            const dayTasks = getFilteredTasks()
+                .filter(t => t.date === selectedDateStr)
+                .sort((a, b) => (a.startTime || '23:59').localeCompare(b.startTime || '23:59'));
+
+            if (dayTasks.length === 0) {
+                container.innerHTML = `
+                    <div class="flex flex-col items-center justify-center text-center py-12 px-4">
+                        <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-3 text-xl">
+                            🗓️
+                        </div>
+                        <p class="text-sm font-medium text-slate-700">${searchQuery ? 'ไม่พบงานที่ตรงกับคำค้นหา' : 'ไม่มีรายการงานในวันนี้'}</p>
+                        <p class="text-xs text-slate-400 mt-1">กดปุ่ม "+" ด้านบนเพื่อเพิ่มงานใหม่</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = dayTasks.map(task => {
+                const cat = getCategoryById(task.category);
+                const color = task.color || cat.color;
+                const timeRange = (task.startTime || task.endTime)
+                    ? `${task.startTime || '--:--'}${task.endTime ? ` - ${task.endTime}` : ''} น.`
+                    : 'ทั้งวัน';
+
+                const detailsList = Array.isArray(task.details) ? task.details : [];
+                const detailsHTML = detailsList.length > 0 ? `
+                    <div class="mt-2.5 pt-2 border-t border-slate-100 space-y-1.5">
+                        ${detailsList.map(sub => `
+                            <button type="button" onclick="toggleSubtaskDone('${task.id}', '${sub.id}')"
+                                class="w-full text-left flex items-start gap-2 group/sub cursor-pointer rounded-lg px-1 py-0.5 -mx-1 hover:bg-slate-50 transition-colors">
+                                <span class="mt-0.5 w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-colors ${sub.done ? 'border-transparent text-white' : 'border-slate-300 bg-white group-hover/sub:border-slate-400'}"
+                                      style="${sub.done ? `background-color: ${color};` : ''}">
+                                    ${sub.done ? `
+                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path>
+                                        </svg>
+                                    ` : ''}
+                                </span>
+                                <span class="text-xs leading-relaxed break-words ${sub.done ? 'line-through text-slate-400' : 'text-slate-600'}">
+                                    ${escapeHtml(sub.text)}
+                                </span>
+                            </button>
+                        `).join('')}
+                    </div>
+                ` : '';
+
+                return `
+                    <div class="group bg-white border border-slate-200 border-l-4 rounded-xl p-3.5 shadow-sm hover:shadow transition-all ${task.completed ? 'bg-slate-50/80 opacity-80' : ''}"
+                         style="border-left-color: ${color};">
+                        <div class="flex items-start gap-3">
+                            <!-- Completed Checkbox -->
+                            <button onclick="toggleTask('${task.id}')" aria-label="ทำเครื่องหมายว่าเสร็จแล้ว"
+                                class="mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors cursor-pointer ${task.completed ? 'text-white border-transparent' : 'border-slate-300 hover:border-brand-500 bg-white'}"
+                                style="${task.completed ? `background-color: ${color};` : ''}">
+                                ${task.completed ? `
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path>
+                                    </svg>
+                                ` : ''}
+                            </button>
+
+                            <!-- Task Content -->
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-start justify-between gap-2">
+                                    <h4 class="text-sm font-semibold leading-snug break-words ${task.completed ? 'line-through text-slate-500' : 'text-slate-900'}"
+                                        style="${!task.completed ? `color: ${color};` : ''}">
+                                        ${task.emoji ? `<span class="mr-1">${escapeHtml(task.emoji)}</span>` : ''}${escapeHtml(task.title)}
+                                    </h4>
+                                    <!-- Action Buttons: Edit & Delete -->
+                                    <div class="flex items-center gap-0.5 shrink-0">
+                                        <button onclick="openEditModal('${task.id}')" aria-label="แก้ไขงาน" title="แก้ไขงาน"
+                                            class="text-slate-400 hover:text-brand-600 p-1 rounded-lg hover:bg-brand-50 transition-colors cursor-pointer">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>
+                                            </svg>
+                                        </button>
+                                        <button onclick="deleteTask('${task.id}')" aria-label="ลบงาน" title="ลบงาน"
+                                            class="text-slate-400 hover:text-rose-500 p-1 rounded-lg hover:bg-rose-50 transition-colors cursor-pointer">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                            </svg>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Time & Category Badge -->
+                                <div class="flex items-center flex-wrap gap-2 mt-1.5">
+                                    <span class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500">
+                                        <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                        </svg>
+                                        ${timeRange}
+                                    </span>
+                                    <span class="text-[10px] font-medium px-2 py-0.5 rounded-full border inline-flex items-center gap-1"
+                                          style="background-color: ${hexToRgba(cat.color, 0.12)}; border-color: ${hexToRgba(cat.color, 0.3)}; color: ${cat.color};">
+                                        <span>${escapeHtml(cat.emoji || '')}</span>
+                                        <span>${escapeHtml(cat.name)}</span>
+                                    </span>
+                                </div>
+
+                                <!-- Separate Detail Items (Checkable Sub-tasks) -->
+                                ${detailsHTML}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // --- User Interactions ---
+        function selectDate(dateKey) {
+            selectedDateStr = dateKey;
+            renderCalendar();
+            renderTaskPanel();
+        }
+
+        function changeMonth(delta) {
+            currentMonth += delta;
+            if (currentMonth > 11) {
+                currentMonth = 0;
+                currentYear++;
+            } else if (currentMonth < 0) {
+                currentMonth = 11;
+                currentYear--;
+            }
+            renderCalendar();
+        }
+
+        function goToToday() {
+            const now = new Date();
+            currentYear = now.getFullYear();
+            currentMonth = now.getMonth();
+            selectedDateStr = formatDateKey(now);
+            renderAll();
+        }
+
+        function setFilter(categoryId) {
+            activeFilter = categoryId;
+            renderCategoryFilterBar();
+            renderCalendar();
+            renderTaskPanel();
+        }
+
+        function handleSearch(event) {
+            searchQuery = event.target.value || '';
+            const clearBtn = document.getElementById('clear-search-btn');
+            if (searchQuery) {
+                clearBtn.classList.remove('hidden');
+            } else {
+                clearBtn.classList.add('hidden');
+            }
+            renderCalendar();
+            renderTaskPanel();
+        }
+
+        function clearSearch() {
+            searchQuery = '';
+            document.getElementById('search-input').value = '';
+            document.getElementById('clear-search-btn').classList.add('hidden');
+            renderCalendar();
+            renderTaskPanel();
+        }
+
+        function toggleTask(id) {
+            const task = tasks.find(t => t.id === id);
+            if (task) {
+                task.completed = !task.completed;
+                saveTasks();
+                renderAll();
+            }
+        }
+
+        function deleteTask(id) {
+            const idx = tasks.findIndex(t => t.id === id);
+            if (idx !== -1) {
+                lastDeletedTask = tasks[idx];
+                tasks.splice(idx, 1);
+                saveTasks();
+                renderAll();
+                showToast('ลบรายการงานแล้ว', true);
+            }
+        }
+
+        function undoDelete() {
+            if (lastDeletedTask) {
+                tasks.push(lastDeletedTask);
+                lastDeletedTask = null;
+                saveTasks();
+                renderAll();
+                hideToast();
+            }
+        }
+
+        function showToast(message, showUndo = false) {
+            const box = document.getElementById('toast-box');
+            const msgEl = document.getElementById('toast-message');
+            const undoBtn = document.getElementById('toast-undo-btn');
+
+            msgEl.textContent = message;
+            if (showUndo) {
+                undoBtn.classList.remove('hidden');
+            } else {
+                undoBtn.classList.add('hidden');
+            }
+
+            box.classList.remove('hidden');
+            box.classList.add('flex');
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(hideToast, 4500);
+        }
+
+        function hideToast() {
+            const box = document.getElementById('toast-box');
+            box.classList.add('hidden');
+            box.classList.remove('flex');
+        }
+
+        // --- Task Modal Controls (Add & Edit) ---
+        function openCreateModal(defaultDate = null) {
+            document.getElementById('editing-task-id').value = '';
+            document.getElementById('modal-title').textContent = 'เพิ่มรายการงานใหม่';
+            document.getElementById('modal-submit-btn').textContent = 'บันทึกงาน';
+            document.getElementById('task-form').reset();
+
+            document.getElementById('task-date').value = defaultDate || selectedDateStr;
+            document.getElementById('task-start').value = '09:00';
+            document.getElementById('task-end').value = '10:00';
+            document.getElementById('task-emoji').value = '📌';
+
+            const defaultCat = categories[0] || DEFAULT_CATEGORIES[0];
+            renderTaskCategoryRadios(defaultCat.id);
+
+            document.getElementById('task-color').value = defaultCat.color;
+            userHasPickedCustomColor = false;
+            highlightActiveColorPreset(defaultCat.color);
+            updateModalPreview();
+
+            clearDetailRows();
+            addDetailRow();
+
+            showModal();
+        }
+
+        function openEditModal(taskId) {
+            const task = tasks.find(t => t.id === taskId);
+            if (!task) return;
+
+            document.getElementById('editing-task-id').value = task.id;
+            document.getElementById('modal-title').textContent = 'แก้ไขรายการงาน';
+            document.getElementById('modal-submit-btn').textContent = 'บันทึกการแก้ไข';
+
+            document.getElementById('task-title').value = task.title || '';
+            document.getElementById('task-date').value = task.date || selectedDateStr;
+            document.getElementById('task-start').value = task.startTime || '';
+            document.getElementById('task-end').value = task.endTime || '';
+            document.getElementById('task-emoji').value = task.emoji || '';
+
+            renderTaskCategoryRadios(task.category);
+
+            const cat = getCategoryById(task.category);
+            const color = task.color || cat.color;
+            document.getElementById('task-color').value = color;
+            userHasPickedCustomColor = true;
+            highlightActiveColorPreset(color);
+            updateModalPreview();
+
+            clearDetailRows();
+            if (Array.isArray(task.details) && task.details.length > 0) {
+                task.details.forEach(sub => addDetailRow(sub.text, sub.done, sub.id));
+            } else {
+                addDetailRow();
+            }
+
+            showModal();
+        }
+
+        function showModal() {
+            const modal = document.getElementById('task-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => document.getElementById('task-title').focus(), 100);
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('task-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function handleSaveTask(event) {
+            event.preventDefault();
+            const editingId = document.getElementById('editing-task-id').value;
+            const title = document.getElementById('task-title').value.trim();
+            const date = document.getElementById('task-date').value;
+            const startTime = document.getElementById('task-start').value;
+            const endTime = document.getElementById('task-end').value;
+            const category = document.querySelector('input[name="category"]:checked')?.value || (categories[0]?.id || 'other');
+            const cat = getCategoryById(category);
+            const emoji = document.getElementById('task-emoji').value.trim();
+            const color = document.getElementById('task-color').value || cat.color;
+
+            // เก็บข้อมูลจากช่องรายละเอียดงานย่อยทั้งหมด
+            const details = [];
+            document.querySelectorAll('#detail-rows-container .detail-row').forEach(row => {
+                const input = row.querySelector('.detail-row-input');
+                const text = (input?.value || '').trim();
+                if (text) {
+                    details.push({
+                        id: row.dataset.id || ('sub-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)),
+                        text,
+                        done: row.dataset.done === '1'
+                    });
+                }
+            });
+
+            if (!title || !date) return;
+
+            if (editingId) {
+                const idx = tasks.findIndex(t => t.id === editingId);
+                if (idx !== -1) {
+                    tasks[idx] = {
+                        ...tasks[idx],
+                        title,
+                        date,
+                        startTime,
+                        endTime,
+                        category,
+                        emoji,
+                        color,
+                        details
+                    };
+                    delete tasks[idx].description;
+                    delete tasks[idx].notes;
+                }
+            } else {
+                tasks.push({
+                    id: 'task-' + Date.now(),
+                    title,
+                    date,
+                    startTime,
+                    endTime,
+                    category,
+                    emoji,
+                    color,
+                    details,
+                    completed: false
+                });
+            }
+
+            saveTasks();
+
+            const [y, m] = date.split('-').map(Number);
+            currentYear = y;
+            currentMonth = m - 1;
+            selectedDateStr = date;
+
+            closeModal();
+            renderAll();
+        }
+
+        // ปิด Modal เมื่อคลิกพื้นหลัง
+        document.getElementById('task-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'task-modal') closeModal();
+        });
+        document.getElementById('category-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'category-modal') closeCategoryModal();
+        });
+
+        // เริ่มต้นแอปเมื่อโหลดหน้าเว็บเสร็จ
+        window.addEventListener('DOMContentLoaded', () => {
+            loadCategories();
+            loadTasks();
+            renderModalPresets();
+            renderAll();
+        });
+    </script>
+</body>
+</html>
